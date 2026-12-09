@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Memory</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #1c405b;
+    background: #edf7ff;
+    --berry: #a52546;
+    --gold: #e5b863;
+    --ice-line: #a7c9df;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    border-top: 4px solid var(--gold);
+    background:
+      radial-gradient(circle at 21% 32%, #fff 0 2px, transparent 3px) 0 0 / 87px 101px,
+      radial-gradient(circle at 67% 70%, #fff 0 3px, transparent 4px) 0 0 / 151px 133px,
+      radial-gradient(ellipse at 50% 2%, #fffaf0, transparent 52%),
+      linear-gradient(#e4f3ff, #f6fbff);
+  }
+  main { width: min(calc(100% - 22px), 680px); margin: auto; padding: clamp(19px, 4vw, 40px) 0 20px; }
+  header { position: relative; text-align: center; margin-bottom: clamp(17px, 4vw, 27px); }
+  .ornament {
+    --ribbon: #bb4363;
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #9e3152;
+    border-radius: 50%;
+    background: linear-gradient(150deg, #fbbbc8, var(--ribbon) 65%);
+    box-shadow: inset 3px 1px 3px #ffffff62, 0 3px 8px #673f561c;
+    top: 16px;
+    left: 5%;
+    pointer-events: none;
+  }
+  .ornament::before {
+    content: '';
+    position: absolute;
+    width: 9px;
+    height: 5px;
+    left: 8px;
+    top: -5px;
+    border-radius: 2px 2px 0 0;
+    background: #b08235;
+  }
+  .ornament::after {
+    content: '';
+    position: absolute;
+    width: 1px;
+    height: 56px;
+    left: 12px;
+    bottom: calc(100% + 4px);
+    background: #ba9252;
+  }
+  .ornament:last-of-type {
+    --ribbon: #d8a34b;
+    left: auto;
+    right: 5%;
+    top: 27px;
+    border-color: #ba862f;
+    background: linear-gradient(150deg, #fff1b3, var(--ribbon) 65%);
+  }
+  h1 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: clamp(32px, 8vw, 66px);
+    line-height: 1.06;
+    letter-spacing: -.047em;
+  }
+  h1 span { color: var(--berry); }
+  header p { max-width: 34em; margin: 11px auto 0; font-size: clamp(13px, 2.5vw, 16px); line-height: 1.4; }
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 2px 11px; }
+  #score { font-size: clamp(12px, 2.8vw, 15px); font-weight: 750; font-variant-numeric: tabular-nums; }
+  button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #restart {
+    background: #fff4db;
+    color: #73440f;
+    border: 1px solid #dab879;
+    border-radius: 999px;
+    padding: 7px 15px;
+    min-height: 40px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 2px 0 #b9914d40;
+  }
+  #restart:hover { background: #ffebbe; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(5px, 1.45vw, 11px);
+    padding: clamp(6px, 1.8vw, 13px);
+    background: #ffffff9c;
+    border: 1px solid #fff;
+    border-radius: clamp(14px, 3vw, 26px);
+    box-shadow: 0 8px 30px #385a7720;
+  }
+  .card {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1.16;
+    padding: 0;
+    border: 1px solid var(--ice-line);
+    border-radius: clamp(8px, 2vw, 15px);
+    background: linear-gradient(155deg, #f6fcff, #dceefa);
+    color: #277397;
+    box-shadow: 0 2px 0 #9ebfd260;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: clamp(3px, .9vw, 7px);
+    border: 1px solid #ffffffed;
+    border-radius: max(5px, calc(clamp(8px, 2vw, 15px) - 4px));
+    pointer-events: none;
+  }
+  .card:not(.revealed):not(.matched):hover { border-color: #659fc0; background: linear-gradient(155deg, #fff, #cce8f8); }
+  .card:focus-visible, #restart:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; z-index: 1; }
+  .card .flake { font: clamp(21px, 5.7vw, 43px)/1 Georgia, serif; text-shadow: 0 2px #fff; }
+  .card canvas { display: none; width: min(86%, 85px); height: auto; }
+  .card.revealed { background: #fff7e4; border-color: #ca9642; box-shadow: 0 2px 0 #ca964270; }
+  .card.matched { background: #e5f8ec; border-color: #77ac99; box-shadow: 0 2px 0 #77ac9970; cursor: default; }
+  .card.revealed canvas, .card.matched canvas { display: block; }
+  .card.revealed .flake, .card.matched .flake { display: none; }
+  #status { min-height: 2.6em; margin: 12px 0 0; text-align: center; font-size: 14px; line-height: 1.35; }
+  @media (max-width: 570px) {
+    .ornament { display: none; }
+  }
+</style>
+<main>
+  <header>
+    <span class="ornament" aria-hidden="true"></span>
+    <span class="ornament" aria-hidden="true"></span>
+    <h1>Christmas <span>Memory</span></h1>
+    <p>Открой две карточки. Назови картинки по-английски и найди пары!</p>
+  </header>
+  <div class="controls">
+    <span id="score"></span>
+    <button type="button" id="restart">Новая игра</button>
+  </div>
+  <div id="board" aria-label="Игровое поле"></div>
+  <p id="status" role="status"></p>
+</main>
+<script>
+  const red = '#c83949', deepRed = '#8d2436', gold = '#efb643', green = '#287455';
+  const cream = '#fffdf1', brown = '#a46136', ink = '#273c36';
+  const pictures = [
+    ({p,c}) => { // Christmas tree
+      p('M44 77h12v17H44Z',brown);
+      p('M50 14 71 44H62L81 67H70L87 84H13L30 67H19L38 44H29Z',green);
+      p('M50 15 50 84H13L30 67H19L38 44H29Z','#3d906a');
+      p('M50 4 53 10 61 11 55 16 57 23 50 20 43 23 45 16 39 11 47 10Z',gold);
+      c(48,36,3,red); c(57,54,4,gold); c(36,61,4,red); c(69,74,4,red); c(44,75,3,gold);
+    },
+    ({p,c}) => { // Christmas stocking
+      p('M48 23h31L74 72Q69 88 49 94L30 97Q12 97 12 81Q12 68 28 65L45 62Z',red);
+      p('M22 70Q39 70 44 94L30 97Q12 97 12 81Q12 74 22 70Z',deepRed);
+      p('M44 17Q43 10 51 10H79Q86 10 85 17L84 30Q83 35 76 35H49Q42 35 42 28Z','#e7eee7');
+      c(61,54,4,gold); c(56,68,3,gold);
+    },
+    ({p,c}) => { // Snowman
+      c(50,73,23,'#cae2ea'); c(47,70,21,'#f5fcfe');
+      p('M29 60 12 47M17 51l-2-9M71 61l17-11m-5 3 2-9',null,brown,3);
+      c(50,39,17,'#cae2ea'); c(48,37,16,'#f5fcfe');
+      p('M33 53Q50 60 68 52L68 60Q59 64 51 63L57 77 48 80 43 64Q38 64 33 61Z',red);
+      p('M36 28V14h28v14h9v5H27v-5Z',ink); p('M36 23h28v5H36Z',red);
+      c(44,39,2,ink); c(55,39,2,ink); p('M50 42 66 46 50 48Z','#de7f34');
+      c(56,69,2,ink); c(55,82,2,ink);
+    },
+    ({p,c}) => { // Reindeer
+      p('M38 33Q21 26 22 10m3 12-10-5m14 10 1-12M62 33Q79 26 78 10m-3 12 10-5m-14 10-1-12',null,brown,4);
+      p('M35 42Q18 26 13 40Q19 54 32 52M65 42Q82 26 87 40Q81 54 68 52','#ba8051');
+      p('M50 31Q75 31 73 57L68 79Q64 92 50 93 36 92 32 79L27 57Q25 31 50 31Z','#bf8555');
+      p('M50 68Q70 68 68 80Q64 92 50 93 36 92 32 80Q30 68 50 68Z','#ebc395');
+      c(40,61,3,ink); c(60,61,3,ink); c(50,76,8,red); c(48,73,2,'#ffadab');
+    },
+    ({p,c}) => { // Sleigh
+      p('M23 72v12m49-12v12M11 85h66q14 0 15-14',null,'#b8822e',5);
+      p('M13 31Q21 27 27 40L34 52H61Q70 52 75 43L81 43 77 62Q74 73 60 74H29Q15 74 13 59Z',red);
+      p('M17 55Q20 68 33 68h29q9 0 12-6',null,'#efb643',3);
+      p('M32 49h24m-25-7h22',null,deepRed,4);
+      c(15,34,5,gold);
+    },
+    ({p}) => { // Candy cane
+      const cane = 'M49 87V32a15 15 0 0 1 30 0';
+      p(cane,null,'#bf8f81',21); p(cane,null,cream,17);
+      p('M43 80l12-9m-12-8 12-9m-12-8 12-9m-9-11 15-5m7 1 11 9',null,red,5);
+    },
+    ({p}) => { // Present
+      p('M23 45h54v43H23Z',red); p('M18 35h64v15H18Z','#df5360');
+      p('M45 35h10v53H45Z',gold);
+      p('M50 36Q24 32 31 20Q39 10 50 36Q61 10 69 20Q76 32 50 36Z',null,gold,5);
+      p('M22 50h23m10 0h23',null,deepRed,2);
+    },
+    ({p,c}) => { // Santa Claus
+      p('M25 45Q23 14 55 12Q76 12 86 34L74 35 66 26 71 44Z',red);
+      c(87,35,8,'#f0f2e9');
+      c(49,55,23,'#ebad87');
+      p('M25 54Q21 56 23 66Q16 74 26 80Q27 90 39 90Q48 99 58 90Q71 90 73 81Q83 76 76 65Q77 55 72 53Q65 76 50 69Q35 76 25 54Z','#f3f5eb');
+      p('M25 39Q49 34 73 39L74 49Q49 45 24 49Z','#f3f5eb');
+      c(41,54,2.5,ink); c(58,54,2.5,ink); c(49,61,4,'#cb6d62');
+      p('M49 65Q42 57 35 68Q43 73 49 68Q56 73 64 68Q56 57 49 65Z',cream);
+    },
+    ({p,c}) => { // Christmas wreath
+      const leaves = [[50,22],[69,29],[77,49],[69,69],[50,77],[31,69],[23,50],[31,29]];
+      c(50,50,29,null,green,14);
+      leaves.forEach(([x,y],i) => c(x,y,9,i%2 ? '#337e58' : '#438d60'));
+      [[28,43],[66,29],[72,61],[34,70]].forEach(([x,y]) => { c(x,y,4,red); c(x+5,y+4,3,'#e0646d'); });
+      p('M50 76 32 69 32 83 46 80 42 92 50 88 56 93 54 80 68 83 68 69Z',red);
+      c(50,77,5,deepRed);
+    },
+    ({p,c}) => { // Gingerbread man
+      p('M40 39Q33 35 33 25a17 17 0 0 1 34 0q0 10-7 14l17-4q10-2 12 7t-8 12l-17 5 8 22q3 10-6 13-9 3-13-7l-3-10-3 10q-4 10-13 7-9-3-6-13l8-22-17-5q-10-3-8-12t12-7Z','#b97442','#91532f',2);
+      c(44,24,2.5,cream); c(56,24,2.5,cream); p('M44 31q6 7 12 0',null,cream,2);
+      p('M20 39l4 3-3 4 5 4m54-11-4 3 3 4-5 4M29 83l5-3 4 4 5-2m14 0 5 2 4-4 5 3',null,cream,2.5);
+      c(50,48,3.5,red); c(50,59,3.5,green);
+    }
+  ];
+
+  function illustration(index) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 200;
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2,2);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    function render(shape, fill, stroke, width) {
+      if (fill) { ctx.fillStyle = fill; ctx.fill(shape); }
+      if (stroke) { ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.stroke(shape); }
+    }
+    pictures[index]({
+      p: (path, fill, stroke, width) => render(new Path2D(path), fill, stroke, width),
+      c: (x, y, radius, fill, stroke, width) => {
+        const circle = new Path2D();
+        circle.arc(x,y,radius,0,2*Math.PI);
+        render(circle, fill, stroke, width);
+      }
+    });
+    return canvas;
+  }
+
+  const board = document.querySelector('#board');
+  const score = document.querySelector('#score');
+  const status = document.querySelector('#status');
+  let first, pause, pairs, attempts;
+
+  function label(card, state) {
+    card.setAttribute('aria-label', `Карточка ${card.dataset.position}. ${state}`);
+  }
+
+  function updateScore() {
+    score.textContent = `Пары ${pairs} / ${pictures.length} · Ходы ${attempts}`;
+  }
+
+  function turn(card) {
+    if (pause !== null || first === card || card.classList.contains('matched')) return;
+    card.classList.add('revealed');
+    label(card, 'Открыта');
+    if (!first) {
+      first = card;
+      status.textContent = 'Назови картинку и открой ещё одну карточку.';
+      return;
+    }
+
+    const previous = first;
+    first = null;
+    attempts++;
+    if (card.dataset.picture === previous.dataset.picture) {
+      for (const match of [previous, card]) {
+        match.classList.replace('revealed', 'matched');
+        match.setAttribute('aria-disabled','true');
+        label(match, 'Пара найдена');
+      }
+      pairs++;
+      status.textContent = pairs === pictures.length ? 'Все пары найдены! Merry Christmas!' : 'Пара найдена! Открой следующие две карточки.';
+    } else {
+      status.textContent = 'Разные картинки. Успей назвать и запомнить обе!';
+      pause = setTimeout(() => {
+        for (const miss of [previous, card]) {
+          miss.classList.remove('revealed');
+          label(miss, 'Закрыта');
+        }
+        pause = null;
+      }, 1900);
+    }
+    updateScore();
+  }
+
+  function start() {
+    clearTimeout(pause);
+    first = pause = null;
+    pairs = attempts = 0;
+    const ids = pictures.map((_,index) => index);
+    const deck = [...ids, ...ids];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    board.replaceChildren(...deck.map((picture,index) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card';
+      card.dataset.picture = picture;
+      card.dataset.position = index + 1;
+      label(card, 'Закрыта');
+      const flake = document.createElement('span');
+      flake.className = 'flake';
+      flake.textContent = '❄';
+      flake.setAttribute('aria-hidden','true');
+      card.append(flake, illustration(picture));
+      card.addEventListener('click',() => turn(card));
+      return card;
+    }));
+    status.textContent = 'Открой первую карточку.';
+    updateScore();
+  }
+
+  document.querySelector('#restart').addEventListener('click',start);
+  start();
+</script>
+</html>
