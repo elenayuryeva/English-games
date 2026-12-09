@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makeup Memory</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #422244;
+    background: #fff1f5;
+    --berry: #942953;
+    --gold: #e5b863;
+    --card-line: #dbadca;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    border-top: 4px solid var(--gold);
+    background:
+      radial-gradient(circle at 21% 32%, #fff 0 2px, transparent 3px) 0 0 / 87px 101px,
+      radial-gradient(circle at 67% 70%, #fff 0 3px, transparent 4px) 0 0 / 151px 133px,
+      radial-gradient(ellipse at 50% 2%, #fff8ec, transparent 52%),
+      linear-gradient(#fce6ef, #fff8f4);
+  }
+  main { width: min(calc(100% - 22px), 720px); margin: auto; padding: clamp(19px, 4vw, 40px) 0 20px; }
+  header { position: relative; text-align: center; margin-bottom: clamp(17px, 4vw, 27px); }
+  h1 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: clamp(32px, 8vw, 66px);
+    line-height: 1.06;
+    letter-spacing: -.047em;
+  }
+  h1 span { color: var(--berry); }
+  header p { max-width: 34em; margin: 11px auto 0; font-size: clamp(13px, 2.5vw, 16px); line-height: 1.4; }
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 2px 11px; }
+  #score { font-size: clamp(12px, 2.8vw, 15px); font-weight: 750; font-variant-numeric: tabular-nums; }
+  button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #restart {
+    background: #fff4db;
+    color: #73440f;
+    border: 1px solid #dab879;
+    border-radius: 999px;
+    padding: 7px 15px;
+    min-height: 40px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 2px 0 #b9914d40;
+  }
+  #restart:hover { background: #ffebbe; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(5px, 1.45vw, 11px);
+    padding: clamp(6px, 1.8vw, 13px);
+    background: #ffffff9c;
+    border: 1px solid #fff;
+    border-radius: clamp(14px, 3vw, 26px);
+    box-shadow: 0 8px 30px #88446620;
+  }
+  .card {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1.05;
+    padding: 0;
+    border: 1px solid var(--card-line);
+    border-radius: clamp(8px, 2vw, 15px);
+    background: linear-gradient(155deg, #fff9fc, #f1d6e7);
+    color: #9a4677;
+    box-shadow: 0 2px 0 #b9719c50;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: clamp(3px, .9vw, 7px);
+    border: 1px solid #ffffffed;
+    border-radius: max(5px, calc(clamp(8px, 2vw, 15px) - 4px));
+    pointer-events: none;
+  }
+  .card:not(.revealed):not(.matched):hover { border-color: #ae6795; background: linear-gradient(155deg, #fff, #eed3e6); }
+  .card:focus-visible, #restart:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; z-index: 1; }
+  .card .sparkle { font: clamp(21px, 5.7vw, 43px)/1 Georgia, serif; text-shadow: 0 2px #fff; }
+  .card canvas { display: block; width: min(74%, 85px); height: auto; }
+  .card.revealed { background: #fff7e4; border-color: #ca9642; box-shadow: 0 2px 0 #ca964270; }
+  .card.matched { background: #e5f8ec; border-color: #77ac99; box-shadow: 0 2px 0 #77ac9970; cursor: default; }
+  .card.revealed .sparkle, .card.matched .sparkle { display: none; }
+  #status { min-height: 2.6em; margin: 12px 0 0; text-align: center; font-size: 14px; line-height: 1.35; }
+  .card .face { display: none; width: 100%; padding: 5px; align-items: center; justify-items: center; }
+  .card.revealed .face, .card.matched .face { display: grid; }
+  .word { text-align: center; font-size: clamp(11px, 2.35vw, 15px); font-weight: 750; line-height: 1.12; color: #422244; }
+  @media (max-width: 520px) {
+    #board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card canvas { width: min(66%, 58px); }
+  }
+  @media (max-width: 360px) {
+    #board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>
+<main>
+  <header>
+    <h1>Makeup <span>Memory</span></h1>
+    <p>Открывай по две карточки, читай подписи по-английски и ищи пары.</p>
+  </header>
+  <div class="controls">
+    <span id="score"></span>
+    <button type="button" id="restart">Новая игра</button>
+  </div>
+  <div id="board" aria-label="Игровое поле"></div>
+  <p id="status" role="status"></p>
+</main>
+<script>
+  const ink = '#462b44';
+  const gold = '#e7b465';
+  const coral = '#d65c77';
+  const pictures = [
+    ['lipstick', 'помада', ({p}) => {
+      p('M38 54V30q0-9 20-17 5-2 5 5v36Z', '#c53458', ink, 2);
+      p('M43 45V30q0-4 12-10', null, '#f287a0', 3);
+      p('M34 46h33v44H34Z', ink);
+      p('M34 46h33v13H34Z', gold, ink, 2);
+      p('M42 65v17', null, '#856580', 3);
+    }],
+    ['mascara', 'тушь для ресниц', ({p}) => {
+      p('M24 48q0-5 5-5h11q5 0 5 5v39q0 5-5 5H29q-5 0-5-5Z', '#8156a1', ink, 2);
+      p('M26 50h17M31 56v26', null, '#ceb2ea', 3);
+      p('M66 44v23', null, ink, 3);
+      p('M66 17v28m-8-24 16 4m-17 3 18 4m-18 3 18 4m-16 3 14 4', null, ink, 3);
+      p('M60 64h12q4 0 4 4v19q0 4-4 4H60q-4 0-4-4V68q0-4 4-4Z', '#9c79b7', ink, 2);
+    }],
+    ['eyeshadow', 'тени для век', ({p,c}) => {
+      p('M13 25q0-6 6-6h62q6 0 6 6v49q0 6-6 6H19q-6 0-6-6Z', '#774966', ink, 2);
+      p('M19 30h62v42H19Z', '#fff4e7');
+      const shades = ['#efb27b','#c9839e','#997db9','#9e6159','#a3ab83','#674b75'];
+      shades.forEach((shade, i) => c(30 + (i % 3) * 20, i < 3 ? 41 : 61, 7, shade));
+    }],
+    ['blush', 'румяна', ({p,c}) => {
+      c(50,33,22,'#a34f72',ink,2);
+      c(50,33,16,'#e2edf2'); p('M41 36l13-13m-8 18 12-12',null,'#fff',2);
+      c(50,67,25,'#a34f72',ink,2);
+      c(50,65,19,'#ef8299');
+      p('M50 74c-17-10-8-19 0-11 8-8 17 1 0 11Z', '#ffb0bf');
+      p('M45 89h10',null,gold,3);
+    }],
+    ['face wash / foam', 'средство для умывания / пенка для умывания', ({p,c}) => {
+      p('M43 32V16q0-4 4-4h21v8H54v12Z', '#527aa7', ink, 2);
+      p('M38 26h24v13H38Z', '#f6fbff', ink, 2);
+      p('M26 47q0-12 15-12h18q15 0 15 12v34q0 8-8 8H34q-8 0-8-8Z', '#a7d7ed', ink, 2);
+      p('M30 53h40v25H30Z', '#eefaff');
+      c(41,67,4,'#fff','#527aa7',1.5); c(52,62,6,'#fff','#527aa7',1.5);
+      c(61,70,3,'#fff','#527aa7',1.5);
+      c(78,22,4,'#fff','#527aa7',1.4); c(85,32,6,'#fff','#527aa7',1.4);
+    }],
+    ['nail polish', 'лак для ногтей', ({p}) => {
+      p('M40 43V16q0-4 4-4h12q4 0 4 4v27Z', ink);
+      p('M46 18v18m8-18v18', null, '#84677e', 2);
+      p('M26 56q0-15 24-15t24 15v24q0 7-7 7H33q-7 0-7-7Z', '#3c8e87', ink, 2);
+      p('M33 59v14', null, '#a5dbcb', 4);
+      p('M44 62h18v10H44Z', '#e6fff3');
+      p('M31 81h38', null, '#286e68', 3);
+    }],
+    ['perfume', 'духи', ({p,c}) => {
+      p('M43 18h14v14H43Z', ink);
+      p('M39 13h22l-3 9H42Z', gold, ink, 2);
+      p('M36 33h28l17 17-10 34H29L19 50Z', '#c8a8de', ink, 2);
+      p('M26 54h48l-7 24H33Z', '#aa7acb');
+      p('M36 33l-8 16 7 30m29-46 8 16-7 30', null, '#fdf2ff', 2);
+      c(50,57,12,'#fff2dd',gold,2); p('M45 58h10', null, '#9d639b', 2);
+    }],
+    ['makeup brush', 'кисть для макияжа', ({p}) => {
+      p('M32 86q-5 8-11 4-6-4-1-11L49 42l13 9Z', '#965687', ink, 2);
+      p('M44 49l11-15 15 11-12 15Z', gold, ink, 2);
+      p('M55 34Q58 19 74 13q12-4 13 5 2 15-17 27Z', '#a1674f', ink, 2);
+      p('M62 34q9-13 17-14m-11 18 13-12',null,'#efbb98',2);
+    }],
+    ['face cream', 'крем для лица', ({p,c}) => {
+      p('M22 45h56v29q0 12-12 12H34q-12 0-12-12Z', '#b0d5cb', ink, 2);
+      p('M26 53h48v21H26Z', '#e7f6ee');
+      p('M19 34q0-8 8-8h46q8 0 8 8v10q0 5-5 5H24q-5 0-5-5Z', '#4f8f86', ink, 2);
+      p('M26 33h48', null, '#9ec8bf', 3);
+      c(50,64,6,'#4f8f86'); p('M47 64h6m-3-3v6',null,'#f3fff8',1.5);
+    }],
+    ['makeup sponge', 'спонж для макияжа', ({p,c}) => {
+      p('M58 14q8-2 12 12 16 43 0 57-14 13-36 1-23-13-7-36 19-28 31-34Z', '#f195a8', ink, 2);
+      p('M34 64q-5 12 11 19', null, '#ffcfda', 4);
+      [[55,32],[63,42],[48,49],[66,57],[51,63],[55,75],[68,70],[40,57]].forEach(([x,y]) => c(x,y,1.65,coral));
+    }],
+  ];
+
+  function illustration(index) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 200;
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2,2);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    function render(shape, fill, stroke, width) {
+      if (fill) { ctx.fillStyle = fill; ctx.fill(shape); }
+      if (stroke) { ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.stroke(shape); }
+    }
+    pictures[index][2]({
+      p: (path, fill, stroke, width) => render(new Path2D(path), fill, stroke, width),
+      c: (x, y, radius, fill, stroke, width) => {
+        const circle = new Path2D();
+        circle.arc(x,y,radius,0,2*Math.PI);
+        render(circle, fill, stroke, width);
+      }
+    });
+    return canvas;
+  }
+
+  const board = document.querySelector('#board');
+  const score = document.querySelector('#score');
+  const status = document.querySelector('#status');
+  let first, pause, pairs, attempts;
+
+  function label(card, state) {
+    const name = state === 'Закрыта' ? '' : ` ${pictures[card.dataset.picture][0]}.`;
+    card.setAttribute('aria-label', `Карточка ${card.dataset.position}. ${state}.${name}`);
+  }
+
+  function updateScore() {
+    score.textContent = `Пары ${pairs} / ${pictures.length} · Ходы ${attempts}`;
+  }
+
+  function turn(card) {
+    if (pause !== null || first === card || card.classList.contains('matched')) return;
+    card.classList.add('revealed');
+    label(card, 'Открыта');
+    if (!first) {
+      first = card;
+      status.textContent = 'Прочитай подпись и открой ещё одну карточку.';
+      return;
+    }
+
+    const previous = first;
+    first = null;
+    attempts++;
+    if (card.dataset.picture === previous.dataset.picture) {
+      for (const match of [previous, card]) {
+        match.classList.replace('revealed', 'matched');
+        match.setAttribute('aria-disabled','true');
+        label(match, 'Пара найдена');
+      }
+      pairs++;
+      const [english, russian] = pictures[card.dataset.picture];
+      const result = `${english} — ${russian}.`;
+      status.textContent = pairs === pictures.length
+        ? `${result} Все пары найдены!`
+        : `${result} Пара найдена!`;
+    } else {
+      status.textContent = 'Разные картинки. Успей назвать и запомнить обе!';
+      pause = setTimeout(() => {
+        for (const miss of [previous, card]) {
+          miss.classList.remove('revealed');
+          label(miss, 'Закрыта');
+        }
+        pause = null;
+      }, 1900);
+    }
+    updateScore();
+  }
+
+  function start() {
+    clearTimeout(pause);
+    first = pause = null;
+    pairs = attempts = 0;
+    const ids = pictures.map((_,index) => index);
+    const deck = [...ids, ...ids];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    board.replaceChildren(...deck.map((picture,index) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card';
+      card.dataset.picture = picture;
+      card.dataset.position = index + 1;
+      label(card, 'Закрыта');
+      const sparkle = document.createElement('span');
+      sparkle.className = 'sparkle';
+      sparkle.textContent = '✦';
+      sparkle.setAttribute('aria-hidden','true');
+      const face = document.createElement('span');
+      face.className = 'face';
+      const word = document.createElement('span');
+      word.className = 'word';
+      word.lang = 'en';
+      word.textContent = pictures[picture][0];
+      face.append(illustration(picture), word);
+      card.append(sparkle, face);
+      card.addEventListener('click',() => turn(card));
+      return card;
+    }));
+    status.textContent = 'Открой первую карточку.';
+    updateScore();
+  }
+
+  document.querySelector('#restart').addEventListener('click',start);
+  start();
+</script>
+</html>
