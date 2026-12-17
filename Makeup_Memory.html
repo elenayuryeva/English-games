@@ -84,17 +84,16 @@
   .card:not(.revealed):not(.matched):hover { border-color: #ae6795; background: linear-gradient(155deg, #fff, #eed3e6); }
   .card:focus-visible, #restart:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; z-index: 1; }
   .card .sparkle { font: clamp(21px, 5.7vw, 43px)/1 Georgia, serif; text-shadow: 0 2px #fff; }
-  .card canvas { display: block; width: min(74%, 85px); height: auto; }
+  .card canvas { display: block; width: min(86%, 85px); height: auto; }
   .card.revealed { background: #fff7e4; border-color: #ca9642; box-shadow: 0 2px 0 #ca964270; }
   .card.matched { background: #e5f8ec; border-color: #77ac99; box-shadow: 0 2px 0 #77ac9970; cursor: default; }
   .card.revealed .sparkle, .card.matched .sparkle { display: none; }
   #status { min-height: 2.6em; margin: 12px 0 0; text-align: center; font-size: 14px; line-height: 1.35; }
   .card .face { display: none; width: 100%; padding: 5px; align-items: center; justify-items: center; }
   .card.revealed .face, .card.matched .face { display: grid; }
-  .word { text-align: center; font-size: clamp(11px, 2.35vw, 15px); font-weight: 750; line-height: 1.12; color: #422244; }
   @media (max-width: 520px) {
     #board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .card canvas { width: min(66%, 58px); }
+    .card canvas { width: min(83%, 65px); }
   }
   @media (max-width: 360px) {
     #board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -103,7 +102,7 @@
 <main>
   <header>
     <h1>Makeup <span>Memory</span></h1>
-    <p>Открывай по две карточки, читай подписи по-английски и ищи пары.</p>
+    <p>Открывай по две карточки, называй предметы по-английски и ищи пары.</p>
   </header>
   <div class="controls">
     <span id="score"></span>
@@ -218,7 +217,7 @@
   let first, pause, pairs, attempts;
 
   function label(card, state) {
-    const name = state === 'Закрыта' ? '' : ` ${pictures[card.dataset.picture][0]}.`;
+    const name = state === 'Пара найдена' ? ` ${pictures[card.dataset.picture][0]}.` : '';
     card.setAttribute('aria-label', `Карточка ${card.dataset.position}. ${state}.${name}`);
   }
 
@@ -232,7 +231,7 @@
     label(card, 'Открыта');
     if (!first) {
       first = card;
-      status.textContent = 'Прочитай подпись и открой ещё одну карточку.';
+      status.textContent = 'Назови предмет по-английски и открой ещё одну карточку.';
       return;
     }
 
@@ -287,11 +286,7 @@
       sparkle.setAttribute('aria-hidden','true');
       const face = document.createElement('span');
       face.className = 'face';
-      const word = document.createElement('span');
-      word.className = 'word';
-      word.lang = 'en';
-      word.textContent = pictures[picture][0];
-      face.append(illustration(picture), word);
+      face.append(illustration(picture));
       card.append(sparkle, face);
       card.addEventListener('click',() => turn(card));
       return card;
